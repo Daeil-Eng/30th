@@ -4,55 +4,67 @@ const menu = $('.menu');
 menu.onclick = () => menu.setAttribute('aria-expanded', $('#nav').classList.toggle('open'));
 $('#nav').onclick = () => menu.click();
 
-const canvas = $('canvas');
-const ctx = canvas.getContext('2d');
-const motion = $('.motion');
-let playing = !reduced;
-let frame;
-let visible = false;
-const stars = Array.from({length:190}, () => ({
-  x:Math.random(), y:Math.random(), size:Math.random()*1.5+.3, phase:Math.random()*6
-}));
-function resize() {
-  canvas.width = canvas.clientWidth;
-  canvas.height = canvas.clientHeight;
+// Each old arch and its destination share a clockwise perimeter.
+const legacy = $('.legacy');
+const wordmark = $('.wordmark');
+const replay = $('.motion');
+function sampleShape(d) {
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',d);
+  const length = path.getTotalLength();
+  return Array.from({length:160},(_,i)=>path.getPointAtLength(length*i/160));
 }
-resize();
-addEventListener('resize', resize);
-function render(ms) {
-  const t = ms / 1000;
-  const {width:w,height:h} = canvas;
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle = '#ffdf98';
-  for (const s of stars) {
-    ctx.globalAlpha = .4+.36*Math.sin(t*1.5+s.phase);
-    ctx.beginPath();
-    ctx.arc(s.x*w+8*Math.sin(t+s.phase),((s.y+1-t*.011%1)%1)*h,s.size,0,Math.PI*2);
-    ctx.fill();
+const shapes = [
+  ['blue',94,[87,173,251],[0,103,179],21],
+  ['orange',61,[255,155,55],[245,130,32],-12],
+  ['pink',28,[139,208,98],[175,40,122],-54]
+].map(([name,x,from,to,arc])=>{
+  const element = $('.'+name);
+  const final = element.getAttribute('d');
+  const arch = 'M'+x+' 68a15 16 0 0 1 30 0v32q-15-17-30 0Z';
+  return {element,final,from,to,arc,start:sampleShape(arch),end:sampleShape(final)};
+});
+function ease(value) {
+  const t = Math.min(1,Math.max(0,value));
+  return t*t*(3-2*t);
+}
+function pose(ms) {
+  const t = ease((ms-1580)/1500);
+  legacy.style.opacity = 1-ease((ms-1500)/650);
+  legacy.style.strokeDasharray = '1';
+  legacy.style.strokeDashoffset = 1-ease(ms/850);
+  wordmark.style.opacity = ease((ms-2780)/650);
+  wordmark.style.transform = 'translateY('+(1-ease((ms-2780)/650))*10+'px)';
+  for(const [i,shape] of shapes.entries()) {
+    const {element,start,end,final,from,to,arc} = shape;
+    const reveal = ease((ms-100-i*110)/600);
+    element.style.opacity = reveal;
+    const bend = Math.sin(t*Math.PI);
+    const dx = -arc*bend*.38;
+    const dy = arc*bend+14*(1-reveal);
+    element.setAttribute('fill','rgb('+from.map((c,k)=>Math.round(c+(to[k]-c)*t)).join(',')+')');
+    element.setAttribute('d',t===1 ? final : 'M'+start.map((p,k)=>{
+      const x = p.x+(end[k].x-p.x)*t+dx;
+      const y = p.y+(end[k].y-p.y)*t+dy;
+      return x.toFixed(2)+' '+y.toFixed(2);
+    }).join('L')+'Z');
   }
-  for (let j=0;j<3;j++) {
-    const age = (t+j*2.7)%8;
-    if (age>2.8) continue;
-    const x = w*[.155,.89,.08][j], y = h*[.27,.42,.6][j];
-    for (let k=0;k<88;k++) {
-      const angle = k*2.4;
-      const radius = Math.min(w*.18,h*.2)*(.65+.35*Math.sin(k*13))*(1-Math.exp(-age*1.3));
-      ctx.globalAlpha = (1-age/2.8)*(.7+.3*Math.cos(k+t*14));
-      ctx.fillRect(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius+age*age*12,2,2);
-    }
+}
+let animationFrame;
+function playLogo() {
+  cancelAnimationFrame(animationFrame);
+  const start = performance.now();
+  function step(now) {
+    const elapsed = now-start;
+    pose(elapsed);
+    if(elapsed<3500) animationFrame=requestAnimationFrame(step);
   }
-  frame = requestAnimationFrame(render);
+  step(start);
 }
-function animate() {
-  cancelAnimationFrame(frame);
-  if (visible && playing) frame = requestAnimationFrame(render);
-  $('.hero').classList.toggle('paused',!playing);
-  $('.brand').classList.toggle('paused',!playing);
-  motion.textContent = playing ? 'Ⅱ' : '▶';
-  motion.setAttribute('aria-label',playing?'애니메이션 정지':'애니메이션 재생');
-}
-motion.onclick = () => { playing = !playing; animate(); };
-new IntersectionObserver(([entry]) => {visible=entry.isIntersecting;animate()}).observe($('.hero'));
+replay.onclick=playLogo;
+if(reduced) pose(3500);
+else playLogo();
+
 
 async function album() {
   const config = await fetch('slideshow.json').then(r=>r.json()).catch(()=>({}));
