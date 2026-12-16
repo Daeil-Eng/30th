@@ -4,65 +4,141 @@ const menu = $('.menu');
 menu.onclick = () => menu.setAttribute('aria-expanded', $('#nav').classList.toggle('open'));
 $('#nav').onclick = () => menu.click();
 
-// Each old arch and its destination share a clockwise perimeter.
 const legacy = $('.legacy');
+const current = $('.current');
+const draft = $('.draft');
+const guides = $('.guides');
+const nib = $('.nib');
 const wordmark = $('.wordmark');
-const replay = $('.motion');
-function sampleShape(d) {
-  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
-  path.setAttribute('d',d);
-  const length = path.getTotalLength();
-  return Array.from({length:160},(_,i)=>path.getPointAtLength(length*i/160));
-}
-const shapes = [
-  ['blue',94,[87,173,251],[0,103,179],21],
-  ['orange',61,[255,155,55],[245,130,32],-12],
-  ['pink',28,[139,208,98],[175,40,122],-54]
-].map(([name,x,from,to,arc])=>{
-  const element = $('.'+name);
-  const final = element.getAttribute('d');
-  const arch = 'M'+x+' 68a15 16 0 0 1 30 0v32q-15-17-30 0Z';
-  return {element,final,from,to,arc,start:sampleShape(arch),end:sampleShape(final)};
-});
-function ease(value) {
+const canvas = $('.particles');
+const ctx = canvas.getContext('2d');
+ctx.setTransform(1.5,0,0,1.5,300,246);
+
+function smooth(value) {
   const t = Math.min(1,Math.max(0,value));
   return t*t*(3-2*t);
 }
-function pose(ms) {
-  const t = ease((ms-1580)/1500);
-  legacy.style.opacity = 1-ease((ms-1500)/650);
-  legacy.style.strokeDasharray = '1';
-  legacy.style.strokeDashoffset = 1-ease(ms/850);
-  wordmark.style.opacity = ease((ms-2780)/650);
-  wordmark.style.transform = 'translateY('+(1-ease((ms-2780)/650))*10+'px)';
-  for(const [i,shape] of shapes.entries()) {
-    const {element,start,end,final,from,to,arc} = shape;
-    const reveal = ease((ms-100-i*110)/600);
-    element.style.opacity = reveal;
-    const bend = Math.sin(t*Math.PI);
-    const dx = -arc*bend*.38;
-    const dy = arc*bend+14*(1-reveal);
-    element.setAttribute('fill','rgb('+from.map((c,k)=>Math.round(c+(to[k]-c)*t)).join(',')+')');
-    element.setAttribute('d',t===1 ? final : 'M'+start.map((p,k)=>{
-      const x = p.x+(end[k].x-p.x)*t+dx;
-      const y = p.y+(end[k].y-p.y)*t+dy;
-      return x.toFixed(2)+' '+y.toFixed(2);
-    }).join('L')+'Z');
+
+// Sample the actual crest so every speck lands on a stroke or a colored arch.
+function sampleCrest() {
+  const mask = document.createElement('canvas');
+  mask.width = 200;
+  mask.height = 164;
+  const brush = mask.getContext('2d');
+  brush.lineJoin = 'round';
+  const particles = [];
+  for (const path of legacy.children) {
+    const style = getComputedStyle(path);
+    const solid = style.fill !== 'none';
+    const color = solid ? style.fill : style.stroke;
+    brush.clearRect(0,0,200,164);
+    brush.lineWidth = parseFloat(style.strokeWidth);
+    brush[solid?'fill':'stroke'](new Path2D(path.getAttribute('d')));
+    const pixels = brush.getImageData(0,0,200,164).data;
+    for(let y=0;y<164;y+=1.6) {
+      for(let x=0;x<200;x+=1.6) {
+        if(pixels[(Math.floor(y)*200+Math.floor(x))*4+3]<95) continue;
+        const angle = Math.atan2(y-82,x-100);
+        particles.push({
+          x:x+.5, y:y+.5, color,
+          angle:angle+(Math.random()-.5)*1.6,
+          radius:55+Math.random()*130,
+          lag:Math.random(), size:.55+Math.random()*1.1
+        });
+      }
+    }
   }
+  return particles;
+}
+const particles = reduced ? [] : sampleCrest();
+function drawParticles(ms) {
+  ctx.clearRect(-200,-164,600,492);
+  const scatter = ms>2700;
+  const solid = smooth((ms-1750)/350)*(1-smooth((ms-2750)/210));
+  legacy.style.opacity = solid;
+  if(solid===1 || ms>4800) return;
+  ctx.globalCompositeOperation = 'lighter';
+  let color;
+  for(const p of particles) {
+    const travel = scatter
+      ? smooth((ms-2790-p.lag*390-p.x*1.5)/1300)
+      : 1-smooth((ms-p.lag*520)/1420);
+    const alpha = (1-solid)*(1-smooth((travel-.48)/.52));
+    if(alpha<.01) continue;
+    const angle = p.angle+travel*(scatter?1.15:-1.85);
+    const radius = p.radius*travel;
+    const x = p.x+Math.cos(angle)*radius;
+    const y = p.y+Math.sin(angle)*radius*.76;
+    const size = 1.65+(p.size-1.65)*Math.sqrt(travel);
+    if(color!==p.color) ctx.fillStyle = color = p.color;
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(x-size/2,y-size/2,size,size);
+    if(p.size>1.45 && travel>.02) {
+      ctx.globalAlpha = alpha*.13;
+      ctx.fillRect(x-2.5,y-2.5,5,5);
+    }
+  }
+}
+
+const pieces = [
+  {shape:$('.blue'),trace:4210,place:5670,x:0,y:23,rotation:0},
+  {shape:$('.orange'),trace:4690,place:6440,x:-31,y:-22,rotation:-22},
+  {shape:$('.pink'),trace:5330,place:7210,x:24,y:-18,rotation:32}
+];
+for(const piece of pieces) {
+  const outline = piece.shape.cloneNode();
+  outline.removeAttribute('class');
+  outline.setAttribute('fill','none');
+  outline.setAttribute('pathLength','1');
+  outline.setAttribute('stroke-width','1.1');
+  draft.insertBefore(outline,nib);
+  piece.outline = outline;
+  piece.length = outline.getTotalLength();
+}
+function buildSymbol(ms) {
+  current.style.opacity = 1;
+  draft.style.opacity = smooth((ms-3630)/280)*(1-smooth((ms-7600)/650));
+  guides.style.strokeDashoffset = 1-smooth((ms-3630)/1250);
+  guides.style.opacity = .48;
+  nib.style.opacity = 0;
+  for(const [index,piece] of pieces.entries()) {
+    const {shape,outline,length,trace,place,x,y,rotation} = piece;
+    const progress = smooth((ms-trace)/[480,640,340][index]);
+    outline.style.strokeDashoffset = 1-progress;
+    if(progress>0 && progress<1) {
+      const point = outline.getPointAtLength(length*progress);
+      nib.setAttribute('cx',point.x);
+      nib.setAttribute('cy',point.y);
+      nib.style.opacity = 1;
+    }
+    const form = smooth((ms-place)/460);
+    const move = smooth((ms-place-260)/520);
+    const offset = 1-move;
+    const scale = .12+.88*form+.05*Math.sin(move*Math.PI);
+    const height = index===0 ? .55+.45*form : scale;
+    shape.style.opacity = form;
+    shape.style.transform = `translate(${x*offset}px,${y*offset}px) rotate(${rotation*offset}deg) scale(${scale},${height})`;
+    outline.style.opacity = 1-move;
+  }
+  const letters = smooth((ms-7890)/670);
+  wordmark.style.opacity = letters;
+  wordmark.style.clipPath = 'inset(0 '+(100-letters*100)+'% 0 0)';
 }
 let animationFrame;
 function playLogo() {
   cancelAnimationFrame(animationFrame);
+  if(!particles.length) particles.push(...sampleCrest());
   const start = performance.now();
   function step(now) {
-    const elapsed = now-start;
-    pose(elapsed);
-    if(elapsed<3500) animationFrame=requestAnimationFrame(step);
+    const ms = now-start;
+    drawParticles(ms);
+    buildSymbol(ms);
+    if(ms<8600) animationFrame = requestAnimationFrame(step);
   }
   step(start);
 }
-replay.onclick=playLogo;
-if(reduced) pose(3500);
+$('.motion').onclick = playLogo;
+if(reduced) buildSymbol(8600);
 else playLogo();
 
 
@@ -182,3 +258,4 @@ for (const form of document.forms) {
     }
   };
 }
+
