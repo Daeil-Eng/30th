@@ -51,7 +51,7 @@
 <p>친구들에게 모임 소식을 전할 수 있도록<br>연락처를 남겨 주세요.</p></div>
 <form id="directory">
 <label>이름<input name="name" required maxlength="50" autocomplete="name" placeholder="이름을 입력해 주세요"></label>
-<label>전화번호<input name="phone" required type="tel" pattern="[+]?[0-9 ()\.\-]{7,24}" autocomplete="tel" placeholder="010-0000-0000"></label>
+<label>전화번호<input name="phone" required type="tel" pattern="\+?(?=(?:[^0-9]*[0-9]){7})[0-9 \(\).\x2d]{7,24}" autocomplete="tel" placeholder="010-0000-0000"></label>
 <label>Gmail<input name="gmail" required type="email" pattern=".+@[Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]" maxlength="150" autocomplete="email" placeholder="example@gmail.com"></label>
 <label>사는 동네<input name="area" required maxlength="80" placeholder="예) 서울 성북구"></label>
 <label class="wide agree"><input type="checkbox" required>동창회 주소록 작성과 모임 안내를 위한 개인정보 수집·이용에 동의합니다.</label>
