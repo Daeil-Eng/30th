@@ -9,9 +9,9 @@
 <meta name="description" content="2027년 2월 19일 금요일, 서울에서 다시 만나요. 대일외고 영어과 2기 동창회">
 <link rel="icon" href="daeil.png">
 <link rel="preload" as="image" href="seoul.webp">
-<link rel="stylesheet" href="styles.css?v=emblem2">
+<link rel="stylesheet" href="styles.css?v=gmail1">
 <script defer src="media-rules.js"></script>
-<script defer src="site.js?v=emblem2"></script>
+<script defer src="site.js?v=gmail1"></script>
 </head>
 <body>
 <header id="top">
@@ -63,9 +63,15 @@
 <form id="directory">
 <label>이름<input name="name" required maxlength="50" autocomplete="name" placeholder="이름을 입력해 주세요"></label>
 <label>전화번호<input name="phone" required type="tel" pattern="\+?(?=(?:[^0-9]*[0-9]){7})[0-9 \(\).\x2d]{7,24}" autocomplete="tel" placeholder="010-0000-0000"></label>
-<label>Gmail<input name="gmail" required type="email" pattern=".+@[Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]" maxlength="150" autocomplete="email" placeholder="example@gmail.com"></label>
+<div>
+  <label for="gmail">gmail</label>
+  <div class="gmail-field">
+    <input id="gmail" name="gmail" required inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="150" placeholder="아이디" aria-describedby="gmail-domain">
+    <span id="gmail-domain">@gmail.com</span>
+  </div>
+</div>
 <label>사는 동네<input name="area" required maxlength="80" placeholder="예) 서울 성북구"></label>
-<label class="wide agree"><input type="checkbox" required>동창회 주소록 작성과 모임 안내를 위한 개인정보 수집·이용에 동의합니다.</label>
+<p class="wide sharing-note">gmail 주소를 알려주면 해당 계정에 한해 주소록을 공유할 예정입니다.</p>
 <button class="wide">주소록 등록하기</button><output class="wide" role="status"></output>
 </form></section>
 <section id="album">

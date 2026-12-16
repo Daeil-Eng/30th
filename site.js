@@ -204,6 +204,16 @@ async function upload(file, fields, progress) {
     progress.value = result.next/file.size*100;
   }
 }
+const gmail = $('#gmail');
+function normalizeGmail() {
+  const id = gmail.value.trim().replace(/@gmail\.com$/i,'');
+  if (gmail.value !== id) gmail.value = id;
+  const valid = /^[a-z0-9]+(?:\.[a-z0-9]+)*(?:\+[a-z0-9._-]+)?$/i.test(id) && id.length <= 140;
+  gmail.setCustomValidity(id && !valid ? 'gmail 아이디를 확인해 주세요.' : '');
+}
+gmail.addEventListener('input',normalizeGmail);
+gmail.addEventListener('change',normalizeGmail);
+
 for (const form of document.forms) {
   const kind = form.dataset.kind;
   const picker = form.querySelector('[type=file]');
@@ -223,6 +233,10 @@ for (const form of document.forms) {
   };
   form.onsubmit = async e=>{
     e.preventDefault();
+    if (!picker) {
+      normalizeGmail();
+      if (!gmail.reportValidity()) return;
+    }
     const fields = Object.fromEntries(Array.from(new FormData(form),([key,value])=>[key,value.trim()]));
     if (Object.entries(fields).some(([key,value])=>key!=='memo'&&!value)) {
       status.textContent='빈 항목을 채워 주세요.';
@@ -234,7 +248,7 @@ for (const form of document.forms) {
     status.textContent='저장 중입니다…';
     try {
       if (!picker) {
-        await post({action:'contact',...fields});
+        await post({action:'contact',...fields,gmail:fields.gmail+'@gmail.com'});
         for(const input of document.querySelectorAll('.upload input[name=name]')) if(!input.value) input.value=fields.name;
         status.textContent='주소록에 등록했습니다. 모임에서 만나요!';
       } else {
