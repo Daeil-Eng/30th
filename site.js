@@ -142,12 +142,42 @@ if(reduced) buildSymbol(8600);
 else playLogo();
 
 
+function setupVolume(video) {
+  const button = $('#mute');
+  const slider = $('#volume');
+  const value = $('.volume output');
+  let previous = 1;
+  function refresh() {
+    const silent = video.muted || video.volume === 0;
+    if (video.volume > 0) previous = video.volume;
+    slider.value = silent ? 0 : Math.round(video.volume * 100);
+    value.textContent = slider.value + '%';
+    button.classList.toggle('silent',silent);
+    button.setAttribute('aria-label',silent ? '음소거 해제' : '음소거');
+  }
+  button.onclick = () => {
+    if (!video.volume) {
+      video.volume = previous;
+      video.muted = false;
+    } else video.muted = !video.muted;
+  };
+  slider.oninput = () => {
+    video.volume = Number(slider.value) / 100;
+    video.muted = video.volume === 0;
+    refresh();
+  };
+  video.addEventListener('volumechange',refresh);
+  refresh();
+  $('.volume').hidden = false;
+}
+
 async function album() {
   const config = await fetch('slideshow.json').then(r=>r.json()).catch(()=>({}));
   if (config.video) {
     const video = $('video');
     video.src = config.video;
     video.hidden = false;
+    setupVolume(video);
     $('.controls').remove();
     $('#caption').textContent = config.caption || '';
     return;
@@ -238,8 +268,8 @@ for (const form of document.forms) {
       if (!gmail.reportValidity()) return;
     }
     const fields = Object.fromEntries(Array.from(new FormData(form),([key,value])=>[key,value.trim()]));
-    if (Object.entries(fields).some(([key,value])=>key!=='memo'&&!value)) {
-      status.textContent='빈 항목을 채워 주세요.';
+    if (!fields.name) {
+      status.textContent='이름을 입력해 주세요.';
       return;
     }
     if (!api) {status.textContent=message;return}

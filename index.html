@@ -9,9 +9,9 @@
 <meta name="description" content="2027년 2월 19일 금요일, 서울에서 다시 만나요. 대일외고 영어과 2기 동창회">
 <link rel="icon" href="daeil.png">
 <link rel="preload" as="image" href="seoul.webp">
-<link rel="stylesheet" href="styles.css?v=gmail1">
+<link rel="stylesheet" href="styles.css?v=volume1">
 <script defer src="media-rules.js"></script>
-<script defer src="site.js?v=gmail1"></script>
+<script defer src="site.js?v=volume1"></script>
 </head>
 <body>
 <header id="top">
@@ -62,7 +62,7 @@
 <p>친구들에게 모임 소식을 전할 수 있도록<br>연락처를 남겨 주세요.</p></div>
 <form id="directory">
 <label>이름<input name="name" required maxlength="50" autocomplete="name" placeholder="이름을 입력해 주세요"></label>
-<label>전화번호<input name="phone" required type="tel" pattern="\+?(?=(?:[^0-9]*[0-9]){7})[0-9 \(\).\x2d]{7,24}" autocomplete="tel" placeholder="010-0000-0000"></label>
+<label>전화번호 (선택)<input name="phone" type="tel" pattern="\+?(?=(?:[^0-9]*[0-9]){7})[0-9 \(\).\x2d]{7,24}" autocomplete="tel" placeholder="010-0000-0000"></label>
 <div>
   <label for="gmail">gmail</label>
   <div class="gmail-field">
@@ -70,7 +70,7 @@
     <span id="gmail-domain">@gmail.com</span>
   </div>
 </div>
-<label>사는 동네<input name="area" required maxlength="80" placeholder="예) 서울 성북구"></label>
+<label>사는 동네 (선택)<input name="area" maxlength="80" placeholder="예) 서울 성북구"></label>
 <p class="wide sharing-note">gmail 주소를 알려주면 해당 계정에 한해 주소록을 공유할 예정입니다.</p>
 <button class="wide">주소록 등록하기</button><output class="wide" role="status"></output>
 </form></section>
@@ -78,7 +78,20 @@
 <div class="label">OUR MEMORIES</div><h2>추억 앨범</h2>
 <div class="screen"><div id="slides"></div><video controls playsinline hidden></video>
 <div class="controls"><button aria-label="이전 사진">‹</button><span></span><button aria-label="다음 사진">›</button><button aria-label="자동 재생 정지">Ⅱ</button></div></div>
-<p id="caption">우리의 사진을 기다리며 만든 교실과 학창 시절의 예시 이미지입니다.</p>
+<div class="album-footer">
+  <p id="caption">우리의 사진을 기다리며 만든 교실과 학창 시절의 예시 이미지입니다.</p>
+  <div class="volume" hidden>
+    <button id="mute" type="button" aria-label="음소거">
+      <svg viewBox="0 0 24 24" width="22" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+        <path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+        <path class="cross" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+    </button>
+    <input type="range" id="volume" aria-label="영상 음량" min="0" max="100" value="100">
+    <output for="volume">100%</output>
+  </div>
+</div>
 </section>
 <section id="photos" class="panel upload">
 <div class="intro"><div class="label">PHOTOS</div><h2>추억사진 업로드</h2><p>책상 서랍 속에 간직했던 사진 한 장,<br>그날의 이야기도 함께 들려주세요.</p></div>
